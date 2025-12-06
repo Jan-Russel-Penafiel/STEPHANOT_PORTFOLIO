@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stephany R. Artieda | E-Portfolio</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">
+                <h2>SRA Portfolio</h2>
+            </div>
+            <ul class="nav-menu" id="navMenu">
+                <li><a href="index.html" class="active">Home</a></li>
+                <li><a href="about.html">About Me</a></li>
+                <li><a href="skills.html">Skills</a></li>
+                <li><a href="projects.html">Projects</a></li>
+                <li><a href="reflection.html">Reflection</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+            <div class="hamburger" id="hamburger">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header/Banner Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-image">
+                <div class="profile-card" id="profile-home">
+                    <img src="images/profile.jpg" alt="Stephany R. Artieda">
+                    <div class="profile-upload-overlay">
+                        <label for="upload-profile-home" class="upload-btn profile-upload-btn">
+                            <i class="fas fa-camera"></i> Change Photo
+                        </label>
+                        <input type="file" id="upload-profile-home" accept="image/*" onchange="uploadProfilePicture('home')" style="display: none;">
+                    </div>
+                </div>
+            </div>
+            <div class="hero-text">
+                <h1 class="fade-in" data-edit-id="0" style="font-family: 'Times New Roman', serif;">Stephany R. Artieda</h1>
+                <h2 class="fade-in-delay" data-edit-id="1">BSCPE-3B Student</h2>
+                <p class="fade-in-delay-2 intro-message" data-edit-id="16">
+                    Hello and welcome to my personal E-Portfolio! I am a third-year Computer Engineering student 
+                    passionate about web development and scripting languages. This portfolio showcases my journey, 
+                    skills, and projects completed during Elective 1: Scripting Languages.</p>
+                <div class="hero-buttons fade-in-delay-3">
+                    <a href="about.html" class="btn btn-primary">About Me</a>
+                    <a href="skills.html" class="btn btn-primary">My Skills</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Welcome Message Section -->
+    <section class="overview">
+        <div class="container">
+            <h2 class="section-title" data-edit-id="2">Welcome to My E-Portfolio</h2>
+            <div class="welcome-message">
+                <p data-edit-id="17">
+                    Welcome! This E-Portfolio represents my learning journey through Elective 1: Scripting Languages. 
+                    Here you will find information about my background, skills in web development technologies, 
+                    projects I've completed, and reflections on how these scripting languages will shape my future career.
+                </p>
+                <p data-edit-id="18">
+                    Throughout this course, I have gained hands-on experience with HTML for content structure, CSS for 
+                    styling and layout, JavaScript for interactivity, and PHP for server-side processing. Feel free to 
+                    explore each section using the navigation menu above.
+                </p>
+            </div>
+            <div class="overview-grid">
+                <div class="overview-card">
+                    <i class="fas fa-user"></i>
+                    <h3 data-edit-id="5">About Me</h3>
+                    <p data-edit-id="19">Personal information, educational background, and interests</p>
+                    <a href="about.html" class="card-link">Read More <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="overview-card">
+                    <i class="fas fa-code"></i>
+                    <h3 data-edit-id="6">Skills &amp; Competencies</h3>
+                    <p data-edit-id="20">Computer and web development skills with progress indicators</p>
+                    <a href="skills.html" class="card-link">View Skills <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="overview-card">
+                    <i class="fas fa-folder-open"></i>
+                    <h3 data-edit-id="7">Projects &amp; Activities</h3>
+                    <p data-edit-id="21">School activities and projects from Elective 1 course</p>
+                    <a href="projects.html" class="card-link">See Projects <i class="fas fa-arrow-right"></i></a>
+                </div>
+                <div class="overview-card">
+                    <i class="fas fa-book-open"></i>
+                    <h3 data-edit-id="8">Reflection</h3>
+                    <p data-edit-id="22">What I learned, challenges faced, and future applications</p>
+                    <a href="reflection.html" class="card-link">Read More <i class="fas fa-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Skills Section -->
+    <section class="featured-skills">
+        <div class="container">
+            <h2 class="section-title" data-edit-id="3">Scripting Languages Covered</h2>
+            <div class="skills-showcase">
+                <div class="skill-item">
+                    <i class="fab fa-html5"></i>
+                    <h4 data-edit-id="9">HTML5</h4>
+                    <p data-edit-id="23">Content &amp; Structure</p>
+                </div>
+                <div class="skill-item">
+                    <i class="fab fa-css3-alt"></i>
+                    <h4 data-edit-id="10">CSS3</h4>
+                    <p data-edit-id="24">Styling &amp; Layout</p>
+                </div>
+                <div class="skill-item">
+                    <i class="fab fa-js"></i>
+                    <h4 data-edit-id="11">JavaScript</h4>
+                    <p data-edit-id="25">Interactivity &amp; Dynamics</p>
+                </div>
+                <div class="skill-item">
+                    <i class="fab fa-php"></i>
+                    <h4 data-edit-id="12">PHP</h4>
+                    <p data-edit-id="26">Server-Side Processing</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="contact" id="contact">
+        <div class="container">
+            <h2 class="section-title" data-edit-id="4">Get In Touch</h2>
+            <p class="section-subtitle" data-edit-id="27">Feel free to reach out to me through this contact form</p>
+            <div class="contact-content">
+                <form action="php/contact.php" method="POST" class="contact-form" id="contactForm">
+                    <div class="form-group">
+                        <label for="name">Name</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email</label>
+                        <input type="email" id="email" name="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="subject">Subject</label>
+                        <input type="text" id="subject" name="subject" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="message">Message</label>
+                        <textarea id="message" name="message" rows="5" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Send Message</button>
+                </form>
+               
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+   
+
+    <!-- Back to Top Button -->
+    <button id="backToTop" class="back-to-top">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
