@@ -1,4 +1,54 @@
 // ===================================
+// Configuration & Constants
+// ===================================
+const CONFIG = {
+    EDIT_MODE: {
+        SAVE_DEBOUNCE_MS: 1000,
+        DUPLICATE_SAVE_THRESHOLD_MS: 100,
+        DOM_SETTLE_DELAY_MS: 100,
+        ANIMATION_DURATION_MS: 300,
+        AUTO_SLIDE_INTERVAL_MS: 5000,
+        SAVE_INDICATOR_DURATION_MS: 2000
+    },
+    SELECTORS: {
+        EDITABLE: [
+            'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 
+            'p', 'li', 'td', 
+            '.hero-text h1', '.hero-text h2', '.hero-text p',
+            '.intro-message', '.project-description', 
+            '.welcome-message p', '.about-text p', 
+            '.interest-item p', '.overview-card h3', 
+            '.overview-card p', '.project-card h4', 
+            '.project-card p', '.skill-item h4', 
+            '.skill-item p', '.info-item h4', 
+            '.info-item p', '.outcome-card h4',
+            '.outcome-card p', '.section-title',
+            '.section-subtitle', '.page-header h1',
+            '.page-header p', '.quick-facts li',
+            '.interest-item h4', '.challenge-item p',
+            '.application-content p', '.skill-description',
+            '.project-subtitle', '.slide-caption',
+            '.featured-info h2', '.category-header h3'
+        ],
+        DELETABLE: [
+            'li[data-edit-id]',
+            '.interest-card',
+            '.skill-box',
+            '.tech-card',
+            '.soft-skill-item',
+            '.project-card',
+            '.overview-card',
+            '.interest-section',
+            '.skill-item',
+            '.about-grid > div',
+            '.slide'
+        ],
+        EXCLUDED_PARENTS: ['.navbar', '.footer', '.back-to-top', '.nav-menu'],
+        EXCLUDED_CLASSES: ['tech-tag', 'dot', 'editable-active']
+    }
+};
+
+// ===================================
 // Navigation Menu Toggle (Mobile)
 // ===================================
 document.addEventListener('DOMContentLoaded', function() {
@@ -540,38 +590,13 @@ function enableEditMode() {
         window.originalContent = new Map();
     }
     
-    // Make all text content editable - more comprehensive selection
-    const editableSelectors = [
-        'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 
-        'p', 'li', 'td', 
-        '.hero-text h1', '.hero-text h2', '.hero-text p',
-        '.intro-message', '.project-description', 
-        '.welcome-message p', '.about-text p', 
-        '.interest-item p', '.overview-card h3', 
-        '.overview-card p', '.project-card h4', 
-        '.project-card p', '.skill-item h4', 
-        '.skill-item p', '.info-item h4', 
-        '.info-item p', '.outcome-card h4',
-        '.outcome-card p', '.section-title',
-        '.section-subtitle', '.page-header h1',
-        '.page-header p', '.quick-facts li',
-        '.interest-item h4', '.challenge-item p',
-        '.application-content p', '.skill-description',
-        '.project-subtitle', '.slide-caption',
-        '.featured-info h2', '.category-header h3'
-    ];
-    
+    // Make all text content editable using configuration
     let globalIndex = 0;
-    editableSelectors.forEach(selector => {
+    CONFIG.SELECTORS.EDITABLE.forEach(selector => {
         const elements = document.querySelectorAll(selector);
         elements.forEach(element => {
-            // Skip navbar, footer, and certain elements
-            if (!element.closest('.navbar') && 
-                !element.closest('.footer') && 
-                !element.closest('.back-to-top') &&
-                !element.classList.contains('tech-tag') &&
-                !element.classList.contains('dot') &&
-                !element.classList.contains('editable-active')) { // Skip already processed elements
+            // Skip excluded elements and already processed elements
+            if (!shouldSkipElement(element) && !element.classList.contains('editable-active')) {
                 
                 // Set unique data attribute for tracking
                 if (!element.hasAttribute('data-edit-id')) {
@@ -597,8 +622,18 @@ function enableEditMode() {
                     };
                 }
                 
-                // Add the event listener only once
+                // Add BOTH input and blur event listeners for cross-browser compatibility
+                // Input: for Chrome, Firefox (fires during typing)
+                // Blur: for Edge, Safari (fires when element loses focus)
                 element.addEventListener('input', element._editInputHandler);
+                element.addEventListener('blur', element._editInputHandler);
+                
+                // Prevent browser from adding extra formatting
+                element.addEventListener('paste', function(e) {
+                    e.preventDefault();
+                    const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+                    document.execCommand('insertText', false, text);
+                });
             }
         });
     });
@@ -618,6 +653,12 @@ function enableEditMode() {
         overlay.style.opacity = '1';
         overlay.style.pointerEvents = 'auto';
     });
+    
+    // Add delete buttons to deletable elements
+    addDeleteButtons();
+    
+    // Add "add" buttons to allow adding new elements
+    addAddButtons();
     
     console.log('%c Edit Mode Enabled! ', 'background: #DC143C; color: white; font-size: 14px; padding: 5px;');
 }
@@ -642,9 +683,10 @@ function disableEditMode() {
         element.contentEditable = false;
         element.classList.remove('editable-active');
         
-        // Remove the stored event listener
+        // Remove the stored event listeners
         if (element._editInputHandler) {
             element.removeEventListener('input', element._editInputHandler);
+            element.removeEventListener('blur', element._editInputHandler);
             delete element._editInputHandler;
         }
     });
@@ -663,7 +705,41 @@ function disableEditMode() {
         overlay.style.pointerEvents = 'none';
     });
     
+    // Remove delete buttons
+    removeDeleteButtons();
+    
+    // Remove add buttons
+    removeAddButtons();
+    
     console.log('%c Edit Mode Disabled! ', 'background: #666; color: white; font-size: 14px; padding: 5px;');
+}
+
+// ===================================
+// Utility Functions
+// ===================================
+function getFilenameFromPath() {
+    const pathname = window.location.pathname;
+    return pathname.split('/').pop() || 'index.html';
+}
+
+function shouldSkipElement(element) {
+    return CONFIG.SELECTORS.EXCLUDED_PARENTS.some(selector => element.closest(selector)) ||
+           CONFIG.SELECTORS.EXCLUDED_CLASSES.some(className => element.classList.contains(className));
+}
+
+function removeButtonsFromClone(clone) {
+    const buttons = clone.querySelectorAll('.delete-btn, .add-btn');
+    buttons.forEach(btn => btn.remove());
+    return clone;
+}
+
+function createFetchHeaders() {
+    return {
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+    };
 }
 
 function saveEditedContent(element) {
@@ -675,14 +751,17 @@ function saveEditedContent(element) {
         element._lastSaveTime = 0;
     }
     
-    // Debounce: ignore if called within 100ms
-    if (now - element._lastSaveTime < 100) {
+    // Debounce: ignore if called within threshold
+    if (now - element._lastSaveTime < CONFIG.EDIT_MODE.DUPLICATE_SAVE_THRESHOLD_MS) {
         return;
     }
     element._lastSaveTime = now;
     
-    // Get clean innerHTML, removing any duplicate content
-    let content = element.innerHTML.trim();
+    // Clone element and remove buttons to get clean content
+    const clone = removeButtonsFromClone(element.cloneNode(true));
+    
+    // Get clean innerHTML
+    let content = clone.innerHTML.trim();
     
     // Check if this is a duplicate save attempt by comparing with stored original
     if (window.originalContent && window.originalContent.has(editId)) {
@@ -717,9 +796,502 @@ function saveEditedContent(element) {
     clearTimeout(window.saveToFileTimer);
     window.saveToFileTimer = setTimeout(() => {
         saveToHtmlFile();
-    }, 2000); // Save 2 seconds after last edit
+    }, CONFIG.EDIT_MODE.SAVE_DEBOUNCE_MS);
     
     console.log('Content marked for server save, edit ID:', editId);
+}
+
+// ===================================
+// Delete Functionality for Edit Mode
+// ===================================
+function addDeleteButtons() {
+    // Selectors for deletable elements (list items, cards, containers)
+    const deletableSelectors = [
+        'li[data-edit-id]',  // All list items with edit IDs
+        '.interest-card',     // Interest cards
+        '.skill-box',         // Skill boxes
+        '.tech-card',         // Tech cards
+        '.soft-skill-item',   // Soft skill items
+        '.project-card',      // Project cards
+        '.overview-card',     // Overview cards
+        '.interest-section',  // Interest sections (containers)
+        '.skill-item',        // Skill items
+        '.about-grid > div',  // About grid containers
+        '.slide'              // Slideshow slides
+    ];
+    
+    deletableSelectors.forEach(selector => {
+        const elements = document.querySelectorAll(selector);
+        elements.forEach(element => {
+            // Skip navbar, footer, and other non-content elements
+            if (element.closest('.navbar') || 
+                element.closest('.footer') || 
+                element.closest('.back-to-top') ||
+                element.classList.contains('tech-tag')) {
+                return;
+            }
+            
+            // Don't add delete button if already exists
+            if (element.querySelector('.delete-btn')) {
+                return;
+            }
+            
+            // Ensure element has data-edit-id for deletion tracking
+            if (!element.hasAttribute('data-edit-id')) {
+                const maxId = getMaxEditId();
+                element.setAttribute('data-edit-id', maxId + 1);
+            }
+            
+            // Add deletable class
+            element.classList.add('deletable');
+            
+            // Create delete button
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.innerHTML = '×';
+            deleteBtn.title = 'Delete this element';
+            deleteBtn.setAttribute('type', 'button');
+            
+            // Add click handler
+            deleteBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                deleteElement(element);
+            });
+            
+            // Append to element
+            element.appendChild(deleteBtn);
+        });
+    });
+}
+
+function deleteElement(element) {
+    // Confirm deletion
+    const elementType = getElementType(element);
+    const confirmMsg = `Are you sure you want to delete this ${elementType}?`;
+    
+    if (!confirm(confirmMsg)) {
+        return;
+    }
+    
+    // Clone element and remove buttons before getting HTML for deletion tracking
+    const clone = removeButtonsFromClone(element.cloneNode(true));
+    const elementHTML = clone.outerHTML;
+    let editId = element.getAttribute('data-edit-id');
+    
+    // If the element doesn't have data-edit-id, assign one now
+    if (!editId) {
+        const maxId = getMaxEditId();
+        editId = (maxId + 1).toString();
+        element.setAttribute('data-edit-id', editId);
+    }
+    
+    // Add fade-out animation
+    element.style.transition = `all ${CONFIG.EDIT_MODE.ANIMATION_DURATION_MS / 1000}s ease`;
+    element.style.opacity = '0';
+    element.style.transform = 'scale(0.8)';
+    
+    // Remove after animation
+    setTimeout(() => {
+        element.remove();
+        
+        // Track deletion for server-side save
+        if (!window.pendingDeletions) {
+            window.pendingDeletions = [];
+        }
+        
+        window.pendingDeletions.push({
+            editId: editId,
+            html: elementHTML,
+            timestamp: Date.now()
+        });
+        
+        // Save deletion to server immediately
+        saveDeletionToServer();
+        
+        console.log(`Deleted ${elementType}:`, editId);
+        showSaveIndicator('Element deleted!', 'success');
+    }, CONFIG.EDIT_MODE.ANIMATION_DURATION_MS);
+}
+
+function getElementType(element) {
+    if (element.tagName === 'LI') return 'list item';
+    if (element.classList.contains('interest-card')) return 'interest card';
+    if (element.classList.contains('skill-box')) return 'skill box';
+    if (element.classList.contains('tech-card')) return 'tech card';
+    if (element.classList.contains('soft-skill-item')) return 'soft skill item';
+    if (element.classList.contains('project-card')) return 'project card';
+    if (element.classList.contains('overview-card')) return 'overview card';
+    if (element.classList.contains('interest-section')) return 'interest section';
+    if (element.classList.contains('skill-item')) return 'skill item';
+    if (element.classList.contains('slide')) return 'slide';
+    return 'element';
+}
+
+function saveDeletionToServer() {
+    if (!window.pendingDeletions || window.pendingDeletions.length === 0) {
+        return;
+    }
+    
+    const filename = getFilenameFromPath();
+    
+    fetch('php/save_content.php?t=' + Date.now(), {
+        method: 'POST',
+        headers: createFetchHeaders(),
+        body: JSON.stringify({
+            pathname: filename,
+            deletions: window.pendingDeletions,
+            isDeletion: true
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            console.log('%c Deletion saved to HTML file! ', 'background: #48bb78; color: white; font-size: 12px; padding: 5px;');
+            console.log('Backup created:', data.backup);
+            window.pendingDeletions = [];
+        } else {
+            console.error('Failed to save deletion:', data.message);
+            showSaveIndicator('Deletion save failed!', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error saving deletion:', error);
+        showSaveIndicator('Deletion error!', 'error');
+    });
+}
+
+function removeDeleteButtons() {
+    // Remove all delete buttons
+    const deleteButtons = document.querySelectorAll('.delete-btn');
+    deleteButtons.forEach(btn => btn.remove());
+    
+    // Remove deletable class
+    const deletableElements = document.querySelectorAll('.deletable');
+    deletableElements.forEach(el => el.classList.remove('deletable'));
+}
+
+// ===================================
+// Add Functionality for Edit Mode
+// ===================================
+function addAddButtons() {
+    // Add buttons to list items (but skip navigation menus and footers)
+    const lists = document.querySelectorAll('ul.goals-list, ul.benefits-list, ul.skill-details, ul.achievement-list, .quick-facts ul');
+    lists.forEach(list => {
+        // Skip navbar, footer, and navigation lists
+        if (list.closest('.navbar') || 
+            list.closest('.footer') || 
+            list.closest('.nav-menu') ||
+            list.id === 'navMenu') {
+            return;
+        }
+        
+        const listItems = list.querySelectorAll('li[data-edit-id]');
+        if (listItems.length > 0) {
+            const lastItem = listItems[listItems.length - 1];
+            if (!lastItem.querySelector('.add-btn')) {
+                const addBtn = createAddButton('Add List Item');
+                addBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    addListItem(list);
+                });
+                lastItem.appendChild(addBtn);
+            }
+        }
+    });
+    
+    // Add buttons to card containers
+    const cardContainers = [
+        { selector: '.interests-grid', type: 'interest-card' },
+        { selector: '.skills-container', type: 'skill-box' },
+        { selector: '.tech-grid', type: 'tech-card' },
+        { selector: '.soft-skills-grid', type: 'soft-skill-item' }
+    ];
+    
+    cardContainers.forEach(({ selector, type }) => {
+        const containers = document.querySelectorAll(selector);
+        containers.forEach(container => {
+            const cards = container.querySelectorAll(`.${type}`);
+            if (cards.length > 0) {
+                const lastCard = cards[cards.length - 1];
+                if (!lastCard.querySelector('.add-btn')) {
+                    const addBtn = createAddButton('Add Card');
+                    addBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        addCard(container, type);
+                    });
+                    lastCard.appendChild(addBtn);
+                }
+            }
+        });
+    });
+}
+
+function createAddButton(title) {
+    const addBtn = document.createElement('button');
+    addBtn.className = 'add-btn';
+    addBtn.innerHTML = '+';
+    addBtn.title = title;
+    addBtn.setAttribute('type', 'button');
+    return addBtn;
+}
+
+function addListItem(list) {
+    const newItem = document.createElement('li');
+    newItem.setAttribute('contenteditable', 'true');
+    newItem.classList.add('editable-active', 'deletable');
+    
+    // Assign new edit ID
+    const maxId = getMaxEditId();
+    newItem.setAttribute('data-edit-id', maxId + 1);
+    
+    // Check if list items have icons
+    const firstItem = list.querySelector('li');
+    if (firstItem && firstItem.querySelector('i.fas, i.fab')) {
+        newItem.innerHTML = '<i class="fas fa-check"></i> New item';
+    } else if (firstItem && firstItem.querySelector('strong')) {
+        newItem.innerHTML = '<strong>New:</strong> Description';
+    } else {
+        newItem.innerHTML = 'New list item';
+    }
+    
+    // Add to list
+    list.appendChild(newItem);
+    
+    // Add delete button
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'delete-btn';
+    deleteBtn.innerHTML = '×';
+    deleteBtn.title = 'Delete this element';
+    deleteBtn.setAttribute('type', 'button');
+    deleteBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        deleteElement(newItem);
+    });
+    newItem.appendChild(deleteBtn);
+    
+    // Add event listener for content changes
+    newItem._editInputHandler = function(e) {
+        saveEditedContent(e.target);
+    };
+    newItem.addEventListener('input', newItem._editInputHandler);
+    newItem.addEventListener('blur', newItem._editInputHandler);
+    
+    // Focus the new item
+    newItem.focus();
+    
+    // Save to server - wait a bit for DOM to settle
+    setTimeout(() => {
+        saveNewElementToServer(newItem);
+    }, CONFIG.EDIT_MODE.DOM_SETTLE_DELAY_MS);
+    
+    showSaveIndicator('List item added!', 'success');
+}
+
+function addCard(container, type) {
+    const newCard = document.createElement('div');
+    newCard.className = type + ' deletable';
+    
+    // Assign new edit ID
+    const maxId = getMaxEditId();
+    let currentId = maxId + 1;
+    
+    // Create card content based on type
+    if (type === 'interest-card') {
+        newCard.innerHTML = `
+            <i class="fas fa-star"></i>
+            <h4 data-edit-id="${currentId++}" contenteditable="true" class="editable-active">New Interest</h4>
+            <p data-edit-id="${currentId++}" contenteditable="true" class="editable-active">Description of your interest</p>
+        `;
+    } else if (type === 'skill-box') {
+        newCard.innerHTML = `
+            <div class="skill-header">
+                <div class="skill-icon html-color">
+                    <i class="fas fa-code"></i>
+                </div>
+                <h3 data-edit-id="${currentId++}" contenteditable="true" class="editable-active">New Skill</h3>
+            </div>
+            <p class="skill-description" data-edit-id="${currentId++}" contenteditable="true" class="editable-active">Skill description</p>
+            <ul class="skill-details">
+                <li data-edit-id="${currentId++}" contenteditable="true" class="editable-active"><i class="fas fa-check"></i> Skill detail 1</li>
+                <li data-edit-id="${currentId++}" contenteditable="true" class="editable-active"><i class="fas fa-check"></i> Skill detail 2</li>
+            </ul>
+        `;
+    } else if (type === 'tech-card') {
+        newCard.innerHTML = `
+            <i class="fas fa-code"></i>
+            <h4 data-edit-id="${currentId++}" contenteditable="true" class="editable-active">New Tech</h4>
+            <p data-edit-id="${currentId++}" contenteditable="true" class="editable-active">Tech description</p>
+        `;
+    } else if (type === 'soft-skill-item') {
+        newCard.innerHTML = `
+            <div class="soft-skill-icon">
+                <i class="fas fa-lightbulb"></i>
+            </div>
+            <h3 data-edit-id="${currentId++}" contenteditable="true" class="editable-active">New Soft Skill</h3>
+            <p data-edit-id="${currentId++}" contenteditable="true" class="editable-active">Skill description</p>
+        `;
+    }
+    
+    // Add to container
+    container.appendChild(newCard);
+    
+    // Add delete button
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'delete-btn';
+    deleteBtn.innerHTML = '×';
+    deleteBtn.title = 'Delete this card';
+    deleteBtn.setAttribute('type', 'button');
+    deleteBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        deleteElement(newCard);
+    });
+    newCard.appendChild(deleteBtn);
+    
+    // Make all editable elements functional
+    const editableElements = newCard.querySelectorAll('[contenteditable="true"]');
+    editableElements.forEach(el => {
+        el._editInputHandler = function(e) {
+            saveEditedContent(e.target);
+        };
+        el.addEventListener('input', el._editInputHandler);
+        el.addEventListener('blur', el._editInputHandler);
+    });
+    
+    // Save to server - wait a bit for DOM to settle
+    setTimeout(() => {
+        saveNewElementToServer(newCard);
+    }, CONFIG.EDIT_MODE.DOM_SETTLE_DELAY_MS);
+    
+    showSaveIndicator('Card added!', 'success');
+}
+
+function getMaxEditId() {
+    const allElements = document.querySelectorAll('[data-edit-id]');
+    let maxId = 0;
+    allElements.forEach(el => {
+        const id = parseInt(el.getAttribute('data-edit-id'));
+        if (!isNaN(id) && id > maxId) {
+            maxId = id;
+        }
+    });
+    return maxId;
+}
+
+function saveNewElementToServer(element) {
+    const filename = getFilenameFromPath();
+    
+    // Clone the element to remove buttons before saving
+    const clone = removeButtonsFromClone(element.cloneNode(true));
+    
+    // Get parent info
+    const parentInfo = getParentSelector(element);
+    
+    fetch('php/save_content.php?t=' + Date.now(), {
+        method: 'POST',
+        headers: createFetchHeaders(),
+        body: JSON.stringify({
+            pathname: filename,
+            isAddition: true,
+            newElement: {
+                html: clone.outerHTML,
+                parentSelector: parentInfo.selector,
+                parentClass: parentInfo.className,
+                parentTag: parentInfo.tagName,
+                parentIndex: parentInfo.index,  // Add index to identify which parent
+                timestamp: Date.now()
+            }
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            console.log('%c New element saved! ', 'background: #48bb78; color: white; font-size: 12px; padding: 5px;');
+            console.log('Parent:', parentInfo.selector, 'Index:', parentInfo.index);
+        } else {
+            console.error('Failed to save new element:', data.message);
+            showSaveIndicator('Save failed!', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error saving new element:', error);
+        showSaveIndicator('Save error!', 'error');
+    });
+}
+
+function getParentSelector(element) {
+    const parent = element.parentElement;
+    if (!parent) return { selector: '', className: '', tagName: '', index: 0 };
+    
+    // Get clean class name (without deletable)
+    const className = parent.className.split(' ')
+        .filter(c => c && !c.includes('deletable') && !c.includes('editable'))
+        .join(' ');
+    
+    const tagName = parent.tagName.toLowerCase();
+    
+    // Try to create a unique selector
+    if (parent.id) {
+        return { 
+            selector: `#${parent.id}`,
+            className: className,
+            tagName: tagName,
+            index: 0
+        };
+    }
+    
+    if (className) {
+        // Get the first significant class
+        const firstClass = className.split(' ')[0];
+        
+        // Check if there are multiple elements with this class
+        const allWithClass = document.querySelectorAll(`.${firstClass}`);
+        
+        if (allWithClass.length > 1) {
+            // Find the index of this specific parent
+            let index = 0;
+            for (let i = 0; i < allWithClass.length; i++) {
+                if (allWithClass[i] === parent) {
+                    index = i;
+                    break;
+                }
+            }
+            
+            return { 
+                selector: `.${firstClass}`,
+                className: className,
+                tagName: tagName,
+                index: index  // 0-based index to identify which one
+            };
+        }
+        
+        return { 
+            selector: `.${firstClass}`,
+            className: className,
+            tagName: tagName,
+            index: 0
+        };
+    }
+    
+    // Fallback: use tag name
+    return { 
+        selector: tagName,
+        className: '',
+        tagName: tagName,
+        index: 0
+    };
+}
+
+function removeAddButtons() {
+    const addButtons = document.querySelectorAll('.add-btn, .add-container-btn');
+    addButtons.forEach(btn => btn.remove());
+    
+    const addContainers = document.querySelectorAll('.add-buttons-container');
+    addContainers.forEach(container => container.remove());
 }
 
 function saveToHtmlFile() {
@@ -729,34 +1301,16 @@ function saveToHtmlFile() {
     
     const changes = [];
     window.pendingSaves.forEach((content, editId) => {
-        changes.push({
-            editId: editId,
-            content: content
-        });
+        changes.push({ editId, content });
     });
     
-    const pathname = window.location.pathname;
+    const filename = getFilenameFromPath();
     
-    // First, save the data-edit-id attributes to the HTML file
-    const elementsWithIds = document.querySelectorAll('[data-edit-id]');
-    const attributeUpdates = [];
-    
-    elementsWithIds.forEach(element => {
-        const editId = element.getAttribute('data-edit-id');
-        attributeUpdates.push({
-            editId: editId,
-            tagName: element.tagName.toLowerCase(),
-            innerHTML: element.innerHTML
-        });
-    });
-    
-    fetch('php/save_content.php', {
+    fetch('php/save_content.php?t=' + Date.now(), {
         method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
+        headers: createFetchHeaders(),
         body: JSON.stringify({
-            pathname: pathname,
+            pathname: filename,
             changes: changes,
             addAttributes: true  // Signal to add data-edit-id attributes
         })
@@ -767,52 +1321,55 @@ function saveToHtmlFile() {
             console.log('%c Changes saved to HTML file! ', 'background: #48bb78; color: white; font-size: 12px; padding: 5px;');
             console.log('Backup created:', data.backup);
             window.pendingSaves.clear();
+            
+            // Show save indicator
+            showSaveIndicator('Saved!', 'success');
         } else {
             console.error('Failed to save to HTML:', data.message);
+            showSaveIndicator('Save failed!', 'error');
         }
     })
     .catch(error => {
         console.error('Error saving to HTML file:', error);
+        showSaveIndicator('Save error!', 'error');
     });
+}
+
+// Show save indicator
+function showSaveIndicator(message, type) {
+    let indicator = document.getElementById('save-indicator');
+    if (!indicator) {
+        indicator = document.createElement('div');
+        indicator.id = 'save-indicator';
+        indicator.style.cssText = 'position: fixed; top: 70px; right: 20px; padding: 10px 20px; border-radius: 5px; font-size: 14px; z-index: 10000; transition: opacity 0.3s;';
+        document.body.appendChild(indicator);
+    }
+    
+    indicator.textContent = message;
+    indicator.style.backgroundColor = type === 'success' ? '#48bb78' : '#f56565';
+    indicator.style.color = 'white';
+    indicator.style.opacity = '1';
+    indicator.style.display = 'block';
+    
+    setTimeout(() => {
+        indicator.style.opacity = '0';
+        setTimeout(() => {
+            indicator.style.display = 'none';
+        }, CONFIG.EDIT_MODE.ANIMATION_DURATION_MS);
+    }, CONFIG.EDIT_MODE.SAVE_INDICATOR_DURATION_MS);
 }
 
 // Load saved edited content on page load
 function loadEditedContent() {
     // Content is already saved in the HTML file by the server
-    // No need to load from localStorage anymore
     // Just assign data-edit-id attributes for edit mode functionality
-    const editableSelectors = [
-        'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 
-        'p', 'li', 'td', 
-        '.hero-text h1', '.hero-text h2', '.hero-text p',
-        '.intro-message', '.project-description', 
-        '.welcome-message p', '.about-text p', 
-        '.interest-item p', '.overview-card h3', 
-        '.overview-card p', '.project-card h4', 
-        '.project-card p', '.skill-item h4', 
-        '.skill-item p', '.info-item h4', 
-        '.info-item p', '.outcome-card h4',
-        '.outcome-card p', '.section-title',
-        '.section-subtitle', '.page-header h1',
-        '.page-header p', '.quick-facts li',
-        '.interest-item h4', '.challenge-item p',
-        '.application-content p', '.skill-description',
-        '.project-subtitle', '.slide-caption',
-        '.featured-info h2', '.category-header h3'
-    ];
-    
     let globalIndex = 0;
     
-    editableSelectors.forEach(selector => {
+    CONFIG.SELECTORS.EDITABLE.forEach(selector => {
         const elements = document.querySelectorAll(selector);
         elements.forEach(element => {
-            // Skip navbar, footer, and certain elements
-            if (!element.closest('.navbar') && 
-                !element.closest('.footer') && 
-                !element.closest('.back-to-top') &&
-                !element.classList.contains('tech-tag') &&
-                !element.classList.contains('dot')) {
-                
+            // Skip excluded elements
+            if (!shouldSkipElement(element)) {
                 // Check if element already has data-edit-id from server
                 if (!element.hasAttribute('data-edit-id')) {
                     element.setAttribute('data-edit-id', globalIndex);
@@ -833,3 +1390,83 @@ document.addEventListener('keydown', function(e) {
 
 // Load edited content when page loads
 document.addEventListener('DOMContentLoaded', loadEditedContent);
+
+// Save pending changes before page unload (for Edge and other browsers)
+window.addEventListener('beforeunload', function(e) {
+    if (window.pendingSaves && window.pendingSaves.size > 0) {
+        // Use synchronous XMLHttpRequest for Edge compatibility
+        const changes = [];
+        window.pendingSaves.forEach((content, editId) => {
+            changes.push({ editId, content });
+        });
+        
+        const filename = getFilenameFromPath();
+        const data = JSON.stringify({
+            pathname: filename,
+            changes: changes,
+            addAttributes: true
+        });
+        
+        // Synchronous XHR to ensure save completes before unload
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', 'php/save_content.php?t=' + Date.now(), false); // false = synchronous
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        xhr.setRequestHeader('Cache-Control', 'no-cache');
+        try {
+            xhr.send(data);
+            if (xhr.status === 200) {
+                console.log('Changes saved before unload');
+                window.pendingSaves.clear();
+            }
+        } catch (error) {
+            console.error('Error saving before unload:', error);
+        }
+    }
+});
+
+// Prevent browser caching issues in Edge
+window.addEventListener('pageshow', function(event) {
+    if (event.persisted) {
+        // Page was loaded from cache, reload to get fresh content
+        window.location.reload();
+    }
+});
+
+// Save when tab becomes hidden (better for Edge)
+document.addEventListener('visibilitychange', function() {
+    if (document.hidden && window.pendingSaves && window.pendingSaves.size > 0) {
+        // Force immediate save when tab is hidden
+        const changes = [];
+        window.pendingSaves.forEach((content, editId) => {
+            changes.push({ editId, content });
+        });
+        
+        const filename = getFilenameFromPath();
+        
+        // Use sendBeacon for reliable saving when page is closing
+        const data = JSON.stringify({
+            pathname: filename,
+            changes: changes,
+            addAttributes: true
+        });
+        
+        // Try sendBeacon first (modern browsers including Edge)
+        if (navigator.sendBeacon) {
+            const blob = new Blob([data], { type: 'application/json' });
+            navigator.sendBeacon('php/save_content.php?t=' + Date.now(), blob);
+            window.pendingSaves.clear();
+            console.log('Changes saved via sendBeacon');
+        } else {
+            // Fallback to synchronous XHR
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', 'php/save_content.php?t=' + Date.now(), false);
+            xhr.setRequestHeader('Content-Type', 'application/json');
+            try {
+                xhr.send(data);
+                window.pendingSaves.clear();
+            } catch (error) {
+                console.error('Error saving:', error);
+            }
+        }
+    }
+});

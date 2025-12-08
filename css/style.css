@@ -2921,4 +2921,204 @@ img {
     background-color: rgba(220, 20, 60, 0.15);
 }
 
+/* Delete Button Styles */
+.delete-btn {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    background: linear-gradient(135deg, #ff4444 0%, #cc0000 100%);
+    color: white;
+    border: 3px solid white;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: bold;
+    line-height: 1;
+    z-index: 1000;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 12px rgba(255, 68, 68, 0.4), 
+                0 2px 4px rgba(0, 0, 0, 0.2);
+    font-family: Arial, sans-serif;
+}
+
+.delete-btn:hover {
+    background: linear-gradient(135deg, #ff0000 0%, #990000 100%);
+    transform: scale(1.15) rotate(90deg);
+    box-shadow: 0 6px 20px rgba(255, 68, 68, 0.6),
+                0 4px 8px rgba(0, 0, 0, 0.3);
+    border-color: #fff;
+}
+
+.delete-btn:active {
+    transform: scale(1.05) rotate(90deg);
+    box-shadow: 0 2px 8px rgba(255, 68, 68, 0.5);
+}
+
+/* Show delete button when parent has deletable class */
+.deletable {
+    position: relative;
+}
+
+.deletable:hover .delete-btn,
+.edit-mode-active .deletable .delete-btn {
+    display: flex;
+}
+
+.deletable:hover .add-btn,
+.edit-mode-active .deletable .add-btn {
+    display: flex;
+}
+
+/* For list items, add positioning context */
+li.deletable, 
+.interest-card.deletable,
+.skill-box.deletable,
+.tech-card.deletable,
+.soft-skill-item.deletable,
+.project-card.deletable,
+.overview-card.deletable {
+    position: relative;
+}
+
+/* Ensure containers are properly positioned for delete buttons */
+.interests-grid > .deletable,
+.skills-container > .deletable,
+.tech-grid > .deletable,
+.soft-skills-grid > .deletable {
+    position: relative;
+}
+
+/* Add Button Styles */
+.add-btn {
+    position: absolute;
+    bottom: -12px;
+    right: -12px;
+    background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+    color: white;
+    border: 3px solid white;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: bold;
+    line-height: 1;
+    z-index: 1000;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4),
+                0 2px 4px rgba(0, 0, 0, 0.2);
+    font-family: Arial, sans-serif;
+}
+
+.add-btn:hover {
+    background: linear-gradient(135deg, #218838 0%, #145523 100%);
+    transform: scale(1.15) rotate(90deg);
+    box-shadow: 0 6px 20px rgba(40, 167, 69, 0.6),
+                0 4px 8px rgba(0, 0, 0, 0.3);
+    border-color: #fff;
+}
+
+.add-btn:active {
+    transform: scale(1.05) rotate(90deg);
+    box-shadow: 0 2px 8px rgba(40, 167, 69, 0.5);
+}
+
+/* Add button for containers */
+.add-container-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
+    color: white;
+    border: 2px solid #28a745;
+    border-radius: 10px;
+    padding: 12px 24px;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    margin: 10px 0;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3),
+                0 2px 4px rgba(0, 0, 0, 0.2);
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.add-container-btn:hover {
+    background: linear-gradient(135deg, #218838 0%, #145523 100%);
+    border-color: #1e7e34;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(40, 167, 69, 0.4),
+                0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+.add-container-btn:active {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+}
+
+.add-container-btn i {
+    margin-right: 8px;
+}
+
+/* Container for add buttons */
+.add-buttons-container {
+    display: none;
+    margin: 20px 0;
+    padding: 15px;
+    background: rgba(40, 167, 69, 0.1);
+    border: 2px dashed #28a745;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.edit-mode-active .add-buttons-container {
+    display: block;
+}
+
+/* Pulse animation for buttons in edit mode */
+@keyframes button-pulse {
+    0%, 100% {
+        box-shadow: 0 4px 12px rgba(255, 68, 68, 0.4), 
+                    0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+    50% {
+        box-shadow: 0 6px 20px rgba(255, 68, 68, 0.7),
+                    0 4px 8px rgba(0, 0, 0, 0.3);
+    }
+}
+
+@keyframes button-pulse-green {
+    0%, 100% {
+        box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4),
+                    0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+    50% {
+        box-shadow: 0 6px 20px rgba(40, 167, 69, 0.7),
+                    0 4px 8px rgba(0, 0, 0, 0.3);
+    }
+}
+
+.edit-mode-active .delete-btn {
+    animation: button-pulse 2s ease-in-out infinite;
+}
+
+.edit-mode-active .add-btn {
+    animation: button-pulse-green 2s ease-in-out infinite;
+}
+
+.edit-mode-active .delete-btn:hover,
+.edit-mode-active .add-btn:hover {
+    animation: none;
+}
+
+
+
 
