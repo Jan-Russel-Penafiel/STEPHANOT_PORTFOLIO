@@ -108,23 +108,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $html = $dom->saveHTML();
     }
     
-    // Second pass: Apply content changes using regex
-    $modifiedHtml = $html;
+    // Apply content changes using DOMDocument for accurate replacement
+    $dom = new DOMDocument();
+    libxml_use_internal_errors(true);
+    @$dom->loadHTML(mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8'), LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+    libxml_clear_errors();
+    
+    $xpath = new DOMXPath($dom);
     
     foreach ($changes as $change) {
         $editId = $change['editId'];
         $newContent = $change['content'];
         
-        // Pattern to find elements with the data-edit-id attribute
-        $pattern = '/(<[^>]*\sdata-edit-id=["\']' . preg_quote($editId, '/') . '["\'][^>]*>)(.*?)(<\/[^>]+>)/is';
+        // Find the element with this data-edit-id - escape for XPath
+        $escapedId = str_replace("'", "\\'", $editId);
+        $nodes = $xpath->query("//*[@data-edit-id='" . $escapedId . "']");
         
-        if (preg_match($pattern, $modifiedHtml)) {
-            // Replace the content between tags
-            $modifiedHtml = preg_replace($pattern, '$1' . $newContent . '$3', $modifiedHtml, 1);
+        if ($nodes->length > 0) {
+            /** @var DOMElement $node */
+            $node = $nodes->item(0);
+            
+            // CRITICAL: Remove ALL existing child nodes first to prevent duplication
+            while ($node->hasChildNodes()) {
+                $node->removeChild($node->firstChild);
+            }
+            
+            // Create a document fragment to hold the new content
+            $fragment = $dom->createDocumentFragment();
+            
+            // Append the raw HTML - fragment will parse it correctly
+            $success = @$fragment->appendXML(mb_convert_encoding($newContent, 'HTML-ENTITIES', 'UTF-8'));
+            
+            if ($success) {
+                // Successfully parsed as XML/HTML, append the fragment
+                $node->appendChild($fragment);
+            } else {
+                // Fallback: treat as plain text or try alternative parsing
+                libxml_use_internal_errors(true);
+                $tempDoc = new DOMDocument();
+                $wrapped = '<?xml encoding="UTF-8"><div>' . $newContent . '</div>';
+                @$tempDoc->loadHTML($wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+                libxml_clear_errors();
+                
+                $tempDiv = $tempDoc->getElementsByTagName('div')->item(0);
+                if ($tempDiv && $tempDiv->hasChildNodes()) {
+                    foreach ($tempDiv->childNodes as $childNode) {
+                        $importedNode = $dom->importNode($childNode, true);
+                        $node->appendChild($importedNode);
+                    }
+                }
+            }
         }
     }
     
-    $newHtml = $modifiedHtml;
+    $newHtml = $dom->saveHTML();
     
     if (file_put_contents($filePath, $newHtml)) {
         echo json_encode([

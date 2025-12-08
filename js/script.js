@@ -519,6 +519,13 @@ function toggleEditMode() {
 }
 
 function enableEditMode() {
+    // Prevent double-enabling
+    if (document.body.classList.contains('edit-mode-active')) {
+        console.log('Edit mode already active');
+        return;
+    }
+    document.body.classList.add('edit-mode-active');
+    
     // Show edit mode indicator
     if (!editModeIndicator) {
         editModeIndicator = document.createElement('div');
@@ -527,6 +534,11 @@ function enableEditMode() {
         document.body.appendChild(editModeIndicator);
     }
     editModeIndicator.style.display = 'block';
+    
+    // Store original content before editing to detect changes
+    if (!window.originalContent) {
+        window.originalContent = new Map();
+    }
     
     // Make all text content editable - more comprehensive selection
     const editableSelectors = [
@@ -558,21 +570,35 @@ function enableEditMode() {
                 !element.closest('.footer') && 
                 !element.closest('.back-to-top') &&
                 !element.classList.contains('tech-tag') &&
-                !element.classList.contains('dot')) {
+                !element.classList.contains('dot') &&
+                !element.classList.contains('editable-active')) { // Skip already processed elements
                 
                 // Set unique data attribute for tracking
                 if (!element.hasAttribute('data-edit-id')) {
                     element.setAttribute('data-edit-id', globalIndex);
                 }
+                
+                const editId = element.getAttribute('data-edit-id');
+                
+                // Store original content for comparison
+                if (!window.originalContent.has(editId)) {
+                    window.originalContent.set(editId, element.innerHTML.trim());
+                }
+                
                 globalIndex++;
                 
                 element.setAttribute('contenteditable', 'true');
                 element.classList.add('editable-active');
                 
-                // Save on input
-                element.addEventListener('input', function() {
-                    saveEditedContent(this);
-                });
+                // Create a single bound handler function and store it
+                if (!element._editInputHandler) {
+                    element._editInputHandler = function(e) {
+                        saveEditedContent(e.target);
+                    };
+                }
+                
+                // Add the event listener only once
+                element.addEventListener('input', element._editInputHandler);
             }
         });
     });
@@ -597,6 +623,9 @@ function enableEditMode() {
 }
 
 function disableEditMode() {
+    // Remove active flag
+    document.body.classList.remove('edit-mode-active');
+    
     // Save any pending changes before disabling
     if (window.pendingSaves && window.pendingSaves.size > 0) {
         saveToHtmlFile();
@@ -607,11 +636,17 @@ function disableEditMode() {
         editModeIndicator.style.display = 'none';
     }
     
-    // Disable content editable
-    const editableElements = document.querySelectorAll('[contenteditable="true"]');
+    // Disable content editable and remove listeners
+    const editableElements = document.querySelectorAll('.editable-active');
     editableElements.forEach(element => {
         element.contentEditable = false;
         element.classList.remove('editable-active');
+        
+        // Remove the stored event listener
+        if (element._editInputHandler) {
+            element.removeEventListener('input', element._editInputHandler);
+            delete element._editInputHandler;
+        }
     });
     
     // Hide upload buttons
@@ -634,12 +669,49 @@ function disableEditMode() {
 function saveEditedContent(element) {
     const editId = element.getAttribute('data-edit-id');
     
+    // Prevent duplicate saves from rapid-fire input events
+    const now = Date.now();
+    if (!element._lastSaveTime) {
+        element._lastSaveTime = 0;
+    }
+    
+    // Debounce: ignore if called within 100ms
+    if (now - element._lastSaveTime < 100) {
+        return;
+    }
+    element._lastSaveTime = now;
+    
+    // Get clean innerHTML, removing any duplicate content
+    let content = element.innerHTML.trim();
+    
+    // Check if this is a duplicate save attempt by comparing with stored original
+    if (window.originalContent && window.originalContent.has(editId)) {
+        const original = window.originalContent.get(editId);
+        // If content hasn't changed, don't save
+        if (content === original) {
+            return;
+        }
+    }
+    
+    // Check if we already have this exact content pending
+    if (window.pendingSaves && window.pendingSaves.has(editId)) {
+        const pendingContent = window.pendingSaves.get(editId);
+        if (content === pendingContent) {
+            return; // Already pending save with same content, skip
+        }
+    }
+    
     // Mark as pending save to HTML file (server-side persistence)
     if (!window.pendingSaves) {
         window.pendingSaves = new Map();
     }
     
-    window.pendingSaves.set(editId, element.innerHTML);
+    window.pendingSaves.set(editId, content);
+    
+    // Update original content to current content to prevent re-saving
+    if (window.originalContent) {
+        window.originalContent.set(editId, content);
+    }
     
     // Debounce the save to HTML file
     clearTimeout(window.saveToFileTimer);
